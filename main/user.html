@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ambil Antrian - BPS Kota Solok</title>
+    
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap');
+
+        :root { 
+            --primary: #0056b3; 
+            --primary-light: #e6f0ff; 
+            --accent: #f39c12; 
+            --accent-light: #fffaf2; 
+            --success: #27ae60; 
+            --info: #2980b9; 
+            --bg-card: #ffffff; 
+            --text-main: #2d3748; 
+            --text-muted: #718096; 
+            --shadow: 0 20px 40px rgba(0,0,0,0.06); 
+            --shadow-hover: 0 12px 28px rgba(0,86,179,0.12);
+            --radius-md: 16px; 
+            --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); 
+        }
+        
+        * { box-sizing: border-box; outline: none; font-family: 'Poppins', sans-serif; }
+        
+        body { 
+            margin: 0; padding: 20px; min-height: 100vh; 
+            display: flex; align-items: center; justify-content: center; 
+            background: linear-gradient(135deg, #f0f7ff 0%, #d9e8ff 100%); 
+            color: var(--text-main); 
+        }
+        
+        .card { 
+            background: var(--bg-card); border-radius: 24px; padding: 40px; 
+            box-shadow: var(--shadow); border: 1px solid rgba(255,255,255,0.6); 
+        }
+        
+        .kiosk-box { width: 100%; max-width: 600px; text-align: center; }
+        
+        .kiosk-header { margin-bottom: 30px; }
+        .kiosk-header img { height: 55px; margin: 0 8px 15px 8px; object-fit: contain; }
+        .kiosk-header h2 { color: var(--primary); margin: 0 0 8px 0; font-size: 28px; font-weight: 700; letter-spacing: -0.5px; }
+        .kiosk-header p { color: var(--text-muted); margin: 0; font-size: 15px; }
+        
+        /* Styling Input Form */
+        input[type="text"] { 
+            width: 100%; padding: 16px 20px; margin-bottom: 15px; 
+            border: 2px solid #e2e8f0; border-radius: var(--radius-md); 
+            transition: var(--transition); font-size: 15px; 
+            background-color: #f8fafc; color: var(--text-main);
+        }
+        input[type="text"]::placeholder { color: #a0aec0; }
+        input:focus { 
+            border-color: var(--primary); background-color: #fff; 
+            box-shadow: 0 0 0 4px rgba(0,86,179,0.1); transform: translateY(-2px);
+        }
+        
+        /* Grid Layanan - Responsif Otomatis */
+        .services-grid { 
+            display: grid; 
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); 
+            gap: 16px; margin-top: 20px; 
+        }
+        
+        .btn-service { 
+            background: white; border: 2px solid #edf2f7; text-align: left; 
+            padding: 24px 20px; border-radius: var(--radius-md); 
+            cursor: pointer; transition: var(--transition); 
+            position: relative; overflow: hidden;
+            display: flex; flex-direction: column; justify-content: center;
+        }
+        .btn-service:hover { 
+            border-color: transparent; box-shadow: var(--shadow-hover); 
+            transform: translateY(-4px); 
+        }
+        .btn-service h3 { margin: 0 0 6px 0; color: var(--text-main); font-size: 18px; font-weight: 600; z-index: 1; }
+        .btn-service p { margin: 0; font-size: 13px; color: var(--text-muted); z-index: 1; line-height: 1.4; }
+        .btn-service .icon { 
+            position: absolute; right: -5px; bottom: -15px; 
+            font-size: 70px; opacity: 0.06; transition: var(--transition);
+        }
+        .btn-service:hover .icon { opacity: 0.15; transform: scale(1.1) rotate(-5deg); }
+        
+        /* Warna Khusus Tiap Loket */
+        .cc-pst { border-left: 6px solid var(--primary); }
+        .cc-pst:hover { border-color: var(--primary); }
+        .cc-ppid { border-left: 6px solid var(--success); }
+        .cc-ppid:hover { border-color: var(--success); }
+        .cc-pengaduan { border-left: 6px solid var(--info); }
+        .cc-pengaduan:hover { border-color: var(--info); }
+        .priority { border-left: 6px solid var(--accent); background-color: var(--accent-light); }
+        .priority:hover { border-color: var(--accent); }
+        .priority h3, .priority .icon { color: var(--accent); }
+
+        /* --- STYLES UNTUK STRUK / RESI --- */
+        #section-struk { display: none; animation: fadeIn 0.5s ease; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(15px); } to { opacity: 1; transform: translateY(0); } }
+
+        .area-cetak { 
+            padding: 35px 20px; margin-bottom: 25px; 
+            background-color: #fff; border-radius: 20px; 
+            box-shadow: inset 0 0 0 2px #edf2f7; 
+            position: relative;
+        }
+        .area-cetak h3 { color: var(--success); margin: 0 0 25px 0; font-size: 24px; font-weight: 600; }
+        
+        .qr-container { 
+            display: flex; justify-content: center; align-items: center; 
+            padding: 15px; background: #fff; border: 2px dashed #cbd5e0; 
+            border-radius: 16px; margin: 0 auto 25px auto; width: 190px; height: 190px; 
+        }
+        
+        .nomor-besar { font-size: 68px; font-weight: 800; color: var(--primary); margin: 15px 0; line-height: 1; letter-spacing: -2px; }
+        .detail-struk { font-size: 15px; margin: 8px 0; color: var(--text-muted); }
+        .detail-struk span { font-weight: 600; color: var(--text-main); }
+        .waktu-struk { 
+            font-size: 13px; color: var(--text-muted); margin-top: 25px; 
+            padding-top: 15px; border-top: 1px dashed #e2e8f0; 
+        }
+        
+        /* Tombol Aksi */
+        .action-btns { display: flex; gap: 15px; }
+        .btn-action { 
+            padding: 16px; border: none; border-radius: var(--radius-md); 
+            font-weight: 600; cursor: pointer; flex: 1; font-size: 15px; 
+            transition: var(--transition);
+        }
+        .btn-download { background: var(--primary); color: white; box-shadow: 0 4px 15px rgba(0,86,179,0.2); }
+        .btn-download:hover { background: #004494; transform: translateY(-2px); box-shadow: 0 6px 20px rgba(0,86,179,0.3); }
+        .btn-selesai { background: #edf2f7; color: var(--text-main); }
+        .btn-selesai:hover { background: #e2e8f0; transform: translateY(-2px); }
+
+        /* --- RESPONSIVITAS MOBILE --- */
+        @media (max-width: 600px) {
+            body { padding: 15px; }
+            .card { padding: 25px 20px; border-radius: 20px; }
+            .kiosk-header img { height: 45px; margin: 0 5px 10px 5px; }
+            .kiosk-header h2 { font-size: 24px; }
+            .services-grid { grid-template-columns: 1fr; gap: 12px; }
+            .btn-service { padding: 20px 15px; }
+            .nomor-besar { font-size: 56px; }
+            .action-btns { flex-direction: column; gap: 12px; }
+            .area-cetak { padding: 25px 15px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="kiosk-box card">
+        <div class="kiosk-header">
+            <img src="https://bps1372.github.io/assets/LogoBPSA.png" alt="Logo BPS">
+            <img src="https://bps1372.github.io/assets/LogoPST.png" alt="Logo PST">
+            
+            <div id="header-teks">
+                <h2>Selamat Datang</h2>
+                <p>Silakan isi data dan ambil antrian Anda</p>
+            </div>
+        </div>
+        
+        <div id="section-form">
+            <form id="form-user" onsubmit="ambilAntrian(event)">
+                <input type="text" id="user-nama" placeholder="Nama Lengkap Anda" required>
+                <input type="text" id="user-kontak" placeholder="No. WhatsApp / Email" required>
+                
+                <div class="services-grid">
+                    <button type="submit" name="loket" value="A|PST" class="btn-service cc-pst">
+                        <h3 style="color: var(--primary);">Loket PST</h3>
+                        <p>Pelayanan Statistik Terpadu</p><span class="icon">📊</span>
+                    </button>
+                    <button type="submit" name="loket" value="B|PPID" class="btn-service cc-ppid">
+                        <h3 style="color: var(--success);">Loket PPID</h3>
+                        <p>Layanan Informasi & Dokumentasi</p><span class="icon">ℹ️</span>
+                    </button>
+                    <button type="submit" name="loket" value="C|Pengaduan" class="btn-service cc-pengaduan">
+                        <h3 style="color: var(--info);">Loket Pengaduan</h3>
+                        <p>Layanan Pengaduan Masyarakat</p><span class="icon">📣</span>
+                    </button>
+                    <button type="submit" name="loket" value="P|Prioritas" class="btn-service priority">
+                        <h3>Layanan Prioritas</h3>
+                        <p>Lansia, Disabilitas, Ibu Hamil</p><span class="icon">♿</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <div id="section-struk">
+            <div class="area-cetak" id="area-cetak-pdf">
+                <h3>✅ Pendaftaran Sukses!</h3>
+                <div class="qr-container" id="qrcode"></div>
+                <p class="detail-struk">Nomor Antrian Anda:</p>
+                <h1 class="nomor-besar" id="struk-nomor">---</h1>
+                <p class="detail-struk">Nama: <span id="struk-nama">---</span></p>
+                <p class="detail-struk">Layanan: <span id="struk-layanan">---</span></p>
+                <p class="waktu-struk" id="struk-waktu">---</p>
+            </div>
+            
+            <div class="action-btns">
+                <button class="btn-action btn-selesai" onclick="resetForm()">Selesai & Kembali</button>
+                <button class="btn-action btn-download" onclick="unduhPDF()">📥 Unduh Bukti (PDF)</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let qrcodeMdl = null;
+
+            async function ambilAntrian(event) {
+                event.preventDefault(); 
+                const dataLoket = event.submitter.value.split('|');
+                const kode = dataLoket[0]; 
+                const namaLoket = dataLoket[1];
+                
+                const namaUser = document.getElementById('user-nama').value;
+                const kontakUser = document.getElementById('user-kontak').value;
+
+                // Kirim data ke PHP Backend
+                const response = await fetch('../backend/api.php?action=ambil_antrian', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ nama: namaUser, kontak: kontakUser, kode: kode, nama_loket: namaLoket })
+                });
+                
+                const result = await response.json();
+
+                if(result.status === 'success') {
+                    tampilkanStruk(namaUser, kontakUser, namaLoket, result.nomor);
+                } else {
+                    alert("Gagal mengambil antrian: " + result.pesan);
+                }
+            }
+
+            // Fungsi tampilkanStruk, unduhPDF, dan resetForm TETAP SAMA seperti kode asli Anda.
+            // (Jangan hapus fungsi-fungsi tersebut).
+            function tampilkanStruk(nama, kontak, layanan, nomor) {
+                document.getElementById('section-form').style.display = 'none';
+                document.getElementById('header-teks').style.display = 'none';
+                document.getElementById('section-struk').style.display = 'block';
+                document.getElementById('struk-nomor').innerText = nomor;
+                document.getElementById('struk-nama').innerText = nama;
+                document.getElementById('struk-layanan').innerText = layanan;
+                
+                const now = new Date();
+                document.getElementById('struk-waktu').innerText = now.toLocaleDateString('id-ID', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute:'2-digit' });
+
+                let qrText = `Nama: ${nama}\nKontak: ${kontak}\nNomor: ${nomor}\nStatus: Menunggu`;
+                document.getElementById('qrcode').innerHTML = ""; 
+                qrcodeMdl = new QRCode(document.getElementById("qrcode"), { text: qrText, width: 150, height: 150, colorDark : "#0056b3", colorLight : "#ffffff", correctLevel : QRCode.CorrectLevel.H });
+            }
+
+            function unduhPDF() {
+                const elemenCetak = document.getElementById('area-cetak-pdf');
+                html2pdf().set({ margin: 0.5, filename: 'Bukti-Antrian-BPS.pdf', image: { type: 'jpeg', quality: 0.98 }, html2canvas: { scale: 2 }, jsPDF: { unit: 'in', format: 'letter', orientation: 'portrait' } }).from(elemenCetak).save();
+            }
+
+            function resetForm() {
+                document.getElementById('form-user').reset();
+                document.getElementById('section-form').style.display = 'block';
+                document.getElementById('header-teks').style.display = 'block';
+                document.getElementById('section-struk').style.display = 'none';
+            }
+    </script>
+</body>
+</html>
